@@ -1,0 +1,101 @@
+/* OS KernelLab Custom Visual Enhancements & Animations */
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #090d16;
+}
+::-webkit-scrollbar-thumb {
+  background: #1e293b;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #334155;
+}
+
+/* Glassmorphism & Borders */
+.glass-panel {
+  background: rgba(15, 23, 42, 0.75);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(51, 65, 85, 0.5);
+}
+
+/* Nav Tab Active Glow */
+.nav-tab.active {
+  background: rgba(14, 165, 233, 0.15) !important;
+  color: #38bdf8 !important;
+  border: 1px solid rgba(56, 189, 248, 0.3) !important;
+  box-shadow: 0 0 15px rgba(56, 189, 248, 0.15);
+}
+
+/* Gantt Chart Block Styling */
+.gantt-bar-segment {
+  position: relative;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: pointer;
+}
+.gantt-bar-segment:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.2);
+  z-index: 10;
+}
+
+/* Process State Box Transitions */
+.state-box {
+  transition: all 0.3s ease;
+}
+.state-box.active-node {
+  border-color: #10b981 !important;
+  background: rgba(16, 185, 129, 0.15) !important;
+  box-shadow: 0 0 20px rgba(16, 185, 129, 0.3);
+  transform: scale(1.03);
+}
+
+/* Deadlock Chain Glow Animation */
+@keyframes deadlock-pulse {
+  0%, 100% {
+    box-shadow: 0 0 15px rgba(244, 63, 94, 0.4);
+    border-color: rgba(244, 63, 94, 0.8);
+  }
+  50% {
+    box-shadow: 0 0 30px rgba(244, 63, 94, 0.8);
+    border-color: rgba(244, 63, 94, 1);
+  }
+}
+
+.deadlock-detected-glow {
+  animation: deadlock-pulse 1.5s infinite;
+}
+
+/* Mermaid SVG Custom Overrides for High-Contrast Dark Mode */
+.mermaid svg {
+  max-width: 100%;
+  height: auto;
+  font-family: 'Inter', system-ui, sans-serif !important;
+}
+
+.mermaid .node rect,
+.mermaid .node circle,
+.mermaid .node ellipse,
+.mermaid .node polygon {
+  fill: #1e293b !important;
+  stroke: #38bdf8 !important;
+  stroke-width: 1.5px !important;
+}
+
+.mermaid .node .label {
+  color: #f1f5f9 !important;
+  fill: #f1f5f9 !important;
+}
+
+.mermaid .edgePath .path {
+  stroke: #94a3b8 !important;
+  stroke-width: 1.5px !important;
+}
+
+.mermaid .arrowheadPath {
+  fill: #94a3b8 !important;
+}

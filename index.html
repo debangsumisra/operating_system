@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OS KernelLab | Interactive OS Principles & Visualizer</title>
+  
+  <!-- Tailwind CSS & Lucide Icons -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Mermaid.js for colorful dynamic flowcharts -->
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <!-- Vis.js Network for dynamic RAG and Deadlock Chain Flow Detection -->
+  <script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+  <!-- Canvas Confetti for Quiz triumphs -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f0fdf4',
+              500: '#10b981',
+              600: '#059669',
+              dark: '#0b1120',
+              card: '#1e293b',
+              accent: '#6366f1',
+              cyan: '#06b6d4',
+              rose: '#f43f5e',
+              amber: '#f59e0b'
+            }
+          },
+          fontFamily: {
+            mono: ['Fira Code', 'Courier New', 'monospace'],
+            sans: ['Inter', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col antialiased selection:bg-cyan-500 selection:text-black">
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-50 backdrop-blur-md bg-slate-900/80 border-b border-slate-800/80 shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center space-x-3 cursor-pointer" onclick="switchTab('cpu')">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+          <i data-lucide="cpu" class="w-6 h-6 text-white"></i>
+        </div>
+        <div>
+          <h1 class="text-lg font-bold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 via-indigo-300 to-purple-400">
+            OS KernelLab
+          </h1>
+          <p class="text-[10px] text-slate-400 font-mono tracking-wider">PRINCIPLES & VISUAL TUTOR</p>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="hidden md:flex items-center space-x-1 bg-slate-800/60 p-1 rounded-xl border border-slate-700/50">
+        <button onclick="switchTab('cpu')" id="nav-cpu" class="nav-tab active px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center space-x-1.5 transition-all text-cyan-400 bg-slate-700/70 shadow-sm">
+          <i data-lucide="activity" class="w-4 h-4"></i>
+          <span>CPU Scheduler</span>
+        </button>
+        <button onclick="switchTab('deadlock')" id="nav-deadlock" class="nav-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center space-x-1.5 transition-all text-slate-400 hover:text-slate-200">
+          <i data-lucide="git-fork" class="w-4 h-4"></i>
+          <span>Chain Flow & Deadlock</span>
+        </button>
+        <button onclick="switchTab('lifecycle')" id="nav-lifecycle" class="nav-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center space-x-1.5 transition-all text-slate-400 hover:text-slate-200">
+          <i data-lucide="layers" class="w-4 h-4"></i>
+          <span>Process Lifecycle</span>
+        </button>
+        <button onclick="switchTab('memory')" id="nav-memory" class="nav-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center space-x-1.5 transition-all text-slate-400 hover:text-slate-200">
+          <i data-lucide="hard-drive" class="w-4 h-4"></i>
+          <span>Memory & Paging</span>
+        </button>
+        <button onclick="switchTab('flowcharts')" id="nav-flowcharts" class="nav-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center space-x-1.5 transition-all text-slate-400 hover:text-slate-200">
+          <i data-lucide="workflow" class="w-4 h-4"></i>
+          <span>Colorful Flowcharts</span>
+        </button>
+        <button onclick="switchTab('quiz')" id="nav-quiz" class="nav-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center space-x-1.5 transition-all text-slate-400 hover:text-slate-200">
+          <i data-lucide="help-circle" class="w-4 h-4"></i>
+          <span>Knowledge Quiz</span>
+        </button>
+      </nav>
+
+      <!-- Right Controls -->
+      <div class="flex items-center space-x-3">
+        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping mr-1.5"></span>
+          Sim Engine Ready
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ========================================================================= -->
+    <!-- TAB 1: CPU SCHEDULING SIMULATOR -->
+    <!-- ========================================================================= -->
+    <section id="tab-cpu" class="tab-content space-y-6">
+      <!-- Section Header -->
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-900/60 p-5 rounded-2xl border border-slate-800">
+        <div>
+          <div class="flex items-center space-x-2">
+            <span class="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-cyan-500/20 text-cyan-400 border border-cyan-500/30">MODULE 01</span>
+            <h2 class="text-xl font-bold text-white">Interactive CPU Scheduling & Gantt Visualizer</h2>
+          </div>
+          <p class="text-sm text-slate-400 mt-1">Simulate preemption, Gantt execution traces, context switches, and performance metrics in real time.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="loadCPUPreset('standard')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 rounded-lg border border-slate-700 transition">Preset 1 (Standard)</button>
+          <button onclick="loadCPUPreset('preemptive')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 rounded-lg border border-slate-700 transition">Preset 2 (Heavy Preempt)</button>
+          <button onclick="loadCPUPreset('convoy')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 rounded-lg border border-slate-700 transition">Preset 3 (Convoy Effect)</button>
+        </div>
+      </div>
+
+      <!-- Controls & Algorithm Selection Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+        
+        <!-- Algorithm & Config Card -->
+        <div class="lg:col-span-1 bg-slate-900/80 p-5 rounded-2xl border border-slate-800 flex flex-col justify-between space-y-4">
+          <div class="space-y-4">
+            <h3 class="text-sm font-semibold text-slate-300 flex items-center space-x-2">
+              <i data-lucide="sliders" class="w-4 h-4 text-cyan-400"></i>
+              <span>Scheduler Policy</span>
+            </h3>
+            
+            <div>
+              <label class="text-xs text-slate-400 block mb-1">Algorithm</label>
+              <select id="cpu-algo" onchange="onAlgoChange()" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-cyan-500">
+                <option value="FCFS">FCFS (First-Come, First-Served)</option>
+                <option value="SJF">SJF (Shortest Job First - Non-Preemptive)</option>
+                <option value="SRTF" selected>SRTF (Shortest Remaining Time First - Preemptive)</option>
+                <option value="RR">Round Robin (RR)</option>
+                <option value="PRIO_NP">Priority (Non-Preemptive)</option>
+                <option value="PRIO_P">Priority (Preemptive)</option>
+              </select>
+            </div>
+
+            <div id="quantum-container" class="space-y-1.5">
+              <div class="flex justify-between text-xs">
+                <span class="text-slate-400">Time Quantum ($q$)</span>
+                <span id="quantum-val" class="font-mono text-cyan-400 font-bold">2 ms</span>
+              </div>
+              <input type="range" id="cpu-quantum" min="1" max="10" value="2" oninput="document.getElementById('quantum-val').innerText = this.value + ' ms'; runCPUSimulation();" class="w-full accent-cyan-500">
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs">
+                <span class="text-slate-400">Context Switch Overhead ($cs$)</span>
+                <span id="cs-val" class="font-mono text-amber-400 font-bold">0 ms</span>
+              </div>
+              <input type="range" id="cpu-cs" min="0" max="2" value="0" step="0.5" oninput="document.getElementById('cs-val').innerText = this.value + ' ms'; runCPUSimulation();" class="w-full accent-amber-500">
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-slate-800 flex flex-col gap-2">
+            <button onclick="runCPUSimulation()" class="w-full py-2.5 bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-semibold text-sm rounded-xl shadow-lg shadow-cyan-500/20 transition flex items-center justify-center space-x-2">
+              <i data-lucide="play" class="w-4 h-4"></i>
+              <span>Compute & Simulate</span>
+            </button>
+            <button onclick="addProcessRow()" class="w-full py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold rounded-xl border border-slate-700 transition flex items-center justify-center space-x-2">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>Add Process</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Process Input Table -->
+        <div class="lg:col-span-3 bg-slate-900/80 p-5 rounded-2xl border border-slate-800 overflow-hidden flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-semibold text-slate-300 flex items-center space-x-2">
+              <i data-lucide="table" class="w-4 h-4 text-cyan-400"></i>
+              <span>Ready Queue Initial Pool</span>
+            </h3>
+            <span class="text-xs text-slate-400">Lower Priority # = Higher Urgency</span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs text-slate-300">
+              <thead class="bg-slate-800/80 text-slate-400 uppercase font-mono text-[10px] tracking-wider border-b border-slate-700">
+                <tr>
+                  <th class="p-2.5">PID</th>
+                  <th class="p-2.5">Color Tag</th>
+                  <th class="p-2.5">Arrival Time ($T_A$)</th>
+                  <th class="p-2.5">Burst Time ($T_B$)</th>
+                  <th class="p-2.5">Priority</th>
+                  <th class="p-2.5 text-center">Action</th>
+                </tr>
+              </thead>
+              <tbody id="process-table-body" class="divide-y divide-slate-800">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Gantt Chart Execution Visualizer -->
+      <div class="bg-slate-900/80 p-6 rounded-2xl border border-slate-800 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="flex items-center space-x-2">
+            <i data-lucide="bar-chart-3" class="w-5 h-5 text-indigo-400"></i>
+            <h3 class="text-base font-bold text-white">Dynamic Interactive Gantt Chart</h3>
+          </div>
+          <div class="flex items-center space-x-3 text-xs text-slate-400">
+            <span class="flex items-center"><span class="w-3 h-3 rounded bg-amber-500/80 mr-1.5"></span> Context Switch</span>
+            <span class="flex items-center"><span class="w-3 h-3 rounded bg-slate-700 mr-1.5"></span> CPU Idle</span>
+          </div>
+        </div>
+
+        <!-- Gantt Timeline Viewport -->
+        <div id="gantt-chart-container" class="w-full bg-slate-950 p-4 rounded-xl border border-slate-800 overflow-x-auto min-h-[140px] flex flex-col justify-center">
+          <!-- Rendered by js/cpu-scheduler.js -->
+        </div>
+
+        <!-- Quick Summary Metric Badges -->
+        <div id="cpu-metrics-summary" class="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-2">
+          <!-- Metrics cards injected here -->
+        </div>
+      </div>
+
+      <!-- Step-by-Step State Transition Matrix Table -->
+      <div class="bg-slate-900/80 p-6 rounded-2xl border border-slate-800 space-y-4">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center space-x-2">
+            <i data-lucide="list-ordered" class="w-5 h-5 text-cyan-400"></i>
+            <h3 class="text-base font-bold text-white">Step-by-Step State Transition Matrix</h3>
+          </div>
+          <span class="text-xs font-mono text-cyan-400 bg-cyan-500/10 px-2.5 py-1 rounded border border-cyan-500/20">Computed Execution Trace</span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs text-slate-300">
+            <thead class="bg-slate-800/80 text-slate-400 uppercase font-mono text-[10px] tracking-wider border-b border-slate-700">
+              <tr>
+                <th class="p-3">Time Window</th>
+                <th class="p-3">Active Event / Trigger</th>
+                <th class="p-3">Running Process</th>
+                <th class="p-3">Ready Queue State</th>
+                <th class="p-3">Remaining Bursts</th>
+                <th class="p-3">CPU Mode</th>
+                <th class="p-3">Kernel / Dispatcher Action</th>
+              </tr>
+            </thead>
+            <tbody id="cpu-state-matrix-body" class="divide-y divide-slate-800 font-mono">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================= -->
+    <!-- TAB 2: DEADLOCK & CHAIN FLOW DETECTION (RAG / BANKER'S) -->
+    <!-- ========================================================================= -->
+    <section id="tab-deadlock" class="tab-content hidden space-y-6">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-900/60 p-5 rounded-2xl border border-slate-800">
+        <div>
+          <div class="flex items-center space-x-2">
+            <span class="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-rose-500/20 text-rose-400 border border-rose-500/30">MODULE 02</span>
+            <h2 class="text-xl font-bold text-white">Chain Flow Detection & Resource Allocation Graphs (RAG)</h2>
+          </div>
+          <p class="text-sm text-slate-400 mt-1">Visualize dependency chains, cycle detection with DFS/Tarjan, and Banker's Algorithm Safe State verification.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="loadRAGPreset('deadlock_cycle')" class="px-3 py-1.5 bg-rose-950/60 hover:bg-rose-900 text-xs text-rose-300 rounded-lg border border-rose-800 transition">Preset: Deadlock Cycle (P1-R1-P2-R2)</button>
+          <button onclick="loadRAGPreset('safe_rag')" class="px-3 py-1.5 bg-emerald-950/60 hover:bg-emerald-900 text-xs text-emerald-300 rounded-lg border border-emerald-800 transition">Preset: Safe Acyclic Flow</button>
+          <button onclick="loadRAGPreset('bankers_3p3r')" class="px-3 py-1.5 bg-indigo-950/60 hover:bg-indigo-900 text-xs text-indigo-300 rounded-lg border border-indigo-800 transition">Banker's Algorithm Matrix</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Interactive Graph Canvas -->
+        <div class="lg:col-span-2 bg-slate-900/80 p-5 rounded-2xl border border-slate-800 flex flex-col space-y-4">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center space-x-2">
+              <i data-lucide="share-2" class="w-5 h-5 text-rose-400"></i>
+              <h3 class="text-base font-bold text-white">Live Resource Allocation Graph (RAG)</h3>
+            </div>
+            <div class="flex items-center space-x-2">
+              <button onclick="detectDeadlockCycle()" class="px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold rounded-lg shadow-lg shadow-rose-600/30 transition flex items-center space-x-1.5">
+                <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+                <span>Run Chain Flow Detection</span>
+              </button>
+              <button onclick="resetRAG()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs rounded-lg transition">Reset</button>
+            </div>
+          </div>
+
+          <!-- Network Canvas -->
+          <div id="rag-network-container" class="w-full h-[400px] bg-slate-950 rounded-xl border border-slate-800 relative">
+            <!-- Vis.js renders here -->
+          </div>
+
+          <!-- Legend -->
+          <div class="flex flex-wrap items-center justify-between text-xs text-slate-400 px-2 pt-1 border-t border-slate-800">
+            <div class="flex items-center space-x-4">
+              <span class="flex items-center"><span class="w-3 h-3 rounded-full bg-cyan-500 mr-1.5"></span> Process ($P_i$)</span>
+              <span class="flex items-center"><span class="w-3 h-3 rounded-sm bg-indigo-500 mr-1.5"></span> Resource ($R_j$)</span>
+              <span class="flex items-center"><span class="w-4 h-0.5 bg-emerald-400 mr-1.5"></span> Assignment ($R \to P$)</span>
+              <span class="flex items-center"><span class="w-4 h-0.5 bg-amber-400 mr-1.5"></span> Request ($P \to R$)</span>
+            </div>
+            <span class="text-rose-400 font-mono font-bold">Glowing Red = Detected Deadlock Loop</span>
+          </div>
+        </div>
+
+        <!-- Chain Flow Diagnostic Result & Controls -->
+        <div class="lg:col-span-1 bg-slate-900/80 p-5 rounded-2xl border border-slate-800 flex flex-col justify-between space-y-4">
+          <div class="space-y-4">
+            <h3 class="text-sm font-semibold text-slate-300 flex items-center space-x-2">
+              <i data-lucide="shield-alert" class="w-4 h-4 text-amber-400"></i>
+              <span>Detection Diagnostic Panel</span>
+            </h3>
+
+            <!-- Diagnostic Status Box -->
+            <div id="deadlock-status-box" class="p-4 rounded-xl border border-slate-700 bg-slate-950 space-y-2">
+              <div class="flex items-center space-x-2">
+                <span id="deadlock-badge" class="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-slate-800 text-slate-400">READY</span>
+                <span id="deadlock-title" class="text-sm font-bold text-slate-200">Awaiting Graph Analysis</span>
+              </div>
+              <p id="deadlock-desc" class="text-xs text-slate-400 leading-relaxed">
+                Click "Run Chain Flow Detection" to run Tarjan's DFS algorithm to discover circular hold-and-wait dependencies.
+              </p>
+              <div id="deadlock-chain-path" class="text-xs font-mono p-2 bg-slate-900 rounded text-rose-300 hidden">
+                <!-- Chain path printed here -->
+              </div>
+            </div>
+
+            <!-- Graph Mutation Controls -->
+            <div class="space-y-2 pt-2 border-t border-slate-800">
+              <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Add Dependency Edge</h4>
+              <div class="grid grid-cols-2 gap-2 text-xs">
+                <div>
+                  <label class="text-[10px] text-slate-500 block">From Node</label>
+                  <select id="edge-from" class="w-full bg-slate-800 border border-slate-700 rounded p-1.5 text-slate-200"></select>
+                </div>
+                <div>
+                  <label class="text-[10px] text-slate-500 block">To Node</label>
+                  <select id="edge-to" class="w-full bg-slate-800 border border-slate-700 rounded p-1.5 text-slate-200"></select>
+                </div>
+              </div>
+              <button onclick="addEdgeFromUI()" class="w-full py-1.5 bg-slate-800 hover:bg-slate-700 text-cyan-400 text-xs font-semibold rounded border border-slate-700 transition">Add Directed Edge</button>
+            </div>
+          </div>
+
+          <!-- Coffman Conditions Reminder -->
+          <div class="p-3 bg-indigo-950/30 rounded-xl border border-indigo-900/40 text-[11px] text-indigo-300 space-y-1">
+            <span class="font-bold flex items-center"><i data-lucide="info" class="w-3.5 h-3.5 mr-1 text-indigo-400"></i> The 4 Coffman Conditions:</span>
+            <p>1. Mutual Exclusion | 2. Hold and Wait<br>3. No Preemption | 4. <b>Circular Wait (Cycle)</b></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Banker's Algorithm Safe State Calculator -->
+      <div id="bankers-section" class="bg-slate-900/80 p-6 rounded-2xl border border-slate-800 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="flex items-center space-x-2">
+            <i data-lucide="calculator" class="w-5 h-5 text-emerald-400"></i>
+            <h3 class="text-base font-bold text-white">Banker's Algorithm Safe State Evaluation</h3>
+          </div>
+          <button onclick="runBankersAlgorithm()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl shadow-lg shadow-emerald-600/20 transition flex items-center space-x-1.5">
+            <i data-lucide="check-circle" class="w-4 h-4"></i>
+            <span>Calculate Safe Sequence</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <!-- Allocation Matrix -->
+          <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2">
+            <span class="text-xs font-bold text-slate-300 font-mono">Allocation Matrix ($A$)</span>
+            <div id="banker-alloc-matrix" class="overflow-x-auto text-xs font-mono"></div>
+          </div>
+          <!-- Max Matrix -->
+          <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2">
+            <span class="text-xs font-bold text-slate-300 font-mono">Max Demand Matrix ($M$)</span>
+            <div id="banker-max-matrix" class="overflow-x-auto text-xs font-mono"></div>
+          </div>
+          <!-- Available & Need Matrix -->
+          <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2">
+            <span class="text-xs font-bold text-slate-300 font-mono">Calculated Need ($N = M - A$) & Available ($V$)</span>
+            <div id="banker-need-matrix" class="overflow-x-auto text-xs font-mono"></div>
+          </div>
+        </div>
+
+        <!-- Banker's Result Banner -->
+        <div id="banker-result-banner" class="p-4 rounded-xl border border-slate-800 bg-slate-950 hidden">
+          <!-- Results injected dynamically -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================= -->
+    <!-- TAB 3: PROCESS LIFECYCLE & CONTEXT SWITCH -->
+    <!-- ========================================================================= -->
+    <section id="tab-lifecycle" class="tab-content hidden space-y-6">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-900/60 p-5 rounded-2xl border border-slate-800">
+        <div>
+          <div class="flex items-center space-x-2">
+            <span class="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-indigo-500/20 text-indigo-400 border border-indigo-500/30">MODULE 03</span>
+            <h2 class="text-xl font-bold text-white">Process Lifecycle, PCB & Context Switch Engine</h2>
+          </div>
+          <p class="text-sm text-slate-400 mt-1">Interactive state engine tracking active tokens across the 5/7-state model and x86 register transitions.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="triggerLifecycleEvent('admit')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-xs text-cyan-400 rounded-lg border border-slate-700">fork() -> Admit</button>
+          <button onclick="triggerLifecycleEvent('dispatch')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-xs text-emerald-400 rounded-lg border border-slate-700">Dispatch</button>
+          <button onclick="triggerLifecycleEvent('preempt')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-xs text-amber-400 rounded-lg border border-slate-700">Timer Interrupt</button>
+          <button onclick="triggerLifecycleEvent('io_wait')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-xs text-rose-400 rounded-lg border border-slate-700">I/O Wait</button>
+          <button onclick="triggerLifecycleEvent('io_done')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-xs text-purple-400 rounded-lg border border-slate-700">I/O Done</button>
+          <button onclick="triggerLifecycleEvent('exit')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-xs text-red-400 rounded-lg border border-slate-700">exit()</button>
+        </div>
+      </div>
+
+      <!-- State Diagram Interactive Stage -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-slate-900/80 p-6 rounded-2xl border border-slate-800 flex flex-col justify-between">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-base font-bold text-white flex items-center space-x-2">
+              <i data-lucide="cpu" class="w-5 h-5 text-indigo-400"></i>
+              <span>Active State Canvas</span>
+            </h3>
+            <span id="active-state-indicator" class="px-3 py-1 rounded-full text-xs font-mono font-bold bg-cyan-500/20 text-cyan-400 border border-cyan-500/30">
+              CURRENT STATE: RUNNING
+            </span>
+          </div>
+
+          <!-- Interactive State Grid Visualizer -->
+          <div class="grid grid-cols-3 gap-4 my-auto p-4 bg-slate-950 rounded-xl border border-slate-800">
+            <!-- NEW -->
+            <div id="state-node-new" class="state-box p-4 rounded-xl border border-slate-700 bg-slate-900 text-center transition-all">
+              <span class="text-xs font-mono text-slate-400 block">01</span>
+              <span class="text-sm font-bold text-slate-200">NEW</span>
+              <p class="text-[10px] text-slate-500 mt-1">sys_clone() / Allocated</p>
+            </div>
+            <!-- READY -->
+            <div id="state-node-ready" class="state-box p-4 rounded-xl border border-slate-700 bg-slate-900 text-center transition-all">
+              <span class="text-xs font-mono text-slate-400 block">02</span>
+              <span class="text-sm font-bold text-cyan-400">READY</span>
+              <p class="text-[10px] text-slate-500 mt-1">Ready Queue / RB-Tree</p>
+            </div>
+            <!-- RUNNING -->
+            <div id="state-node-running" class="state-box active-node p-4 rounded-xl border border-emerald-500 bg-emerald-950/40 text-center transition-all shadow-lg shadow-emerald-500/20">
+              <span class="text-xs font-mono text-emerald-400 block">03</span>
+              <span class="text-sm font-bold text-emerald-400">RUNNING</span>
+              <p class="text-[10px] text-emerald-300/70 mt-1">Executing on CPU Core 0</p>
+            </div>
+            <!-- EMPTY / SPACER -->
+            <div></div>
+            <!-- WAITING -->
+            <div id="state-node-waiting" class="state-box p-4 rounded-xl border border-slate-700 bg-slate-900 text-center transition-all">
+              <span class="text-xs font-mono text-slate-400 block">04</span>
+              <span class="text-sm font-bold text-amber-400">WAITING</span>
+              <p class="text-[10px] text-slate-500 mt-1">Blocked on I/O / Mutex</p>
+            </div>
+            <!-- TERMINATED -->
+            <div id="state-node-terminated" class="state-box p-4 rounded-xl border border-slate-700 bg-slate-900 text-center transition-all">
+              <span class="text-xs font-mono text-slate-400 block">05</span>
+              <span class="text-sm font-bold text-rose-400">TERMINATED</span>
+              <p class="text-[10px] text-slate-500 mt-1">Zombie / Reaped</p>
+            </div>
+          </div>
+
+          <div id="lifecycle-log" class="mt-4 p-3 bg-slate-950 rounded-xl border border-slate-800 text-xs font-mono text-slate-400">
+            > System booted. Process P1 (PID 1024) dispatched to CPU Core 0.
+          </div>
+        </div>
+
+        <!-- PCB Inspector (Process Control Block) -->
+        <div class="lg:col-span-1 bg-slate-900/80 p-5 rounded-2xl border border-slate-800 space-y-4">
+          <div class="flex items-center space-x-2">
+            <i data-lucide="file-code" class="w-5 h-5 text-cyan-400"></i>
+            <h3 class="text-base font-bold text-white">PCB (`task_struct`) Inspector</h3>
+          </div>
+
+          <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2.5 font-mono text-xs">
+            <div class="flex justify-between border-b border-slate-800 pb-1.5">
+              <span class="text-slate-500">PID / TGID</span>
+              <span id="pcb-pid" class="text-cyan-400 font-bold">1024 / 1024</span>
+            </div>
+            <div class="flex justify-between border-b border-slate-800 pb-1.5">
+              <span class="text-slate-500">Task State</span>
+              <span id="pcb-state" class="text-emerald-400 font-bold">TASK_RUNNING (0)</span>
+            </div>
+            <div class="flex justify-between border-b border-slate-800 pb-1.5">
+              <span class="text-slate-500">Program Counter (RIP)</span>
+              <span id="pcb-rip" class="text-slate-200">0x00007fff8a201b40</span>
+            </div>
+            <div class="flex justify-between border-b border-slate-800 pb-1.5">
+              <span class="text-slate-500">Stack Pointer (RSP)</span>
+              <span id="pcb-rsp" class="text-slate-200">0x00007ffffffee090</span>
+            </div>
+            <div class="flex justify-between border-b border-slate-800 pb-1.5">
+              <span class="text-slate-500">Page Directory (CR3)</span>
+              <span id="pcb-cr3" class="text-indigo-400">0x00000001048b0000</span>
+            </div>
+            <div class="flex justify-between border-b border-slate-800 pb-1.5">
+              <span class="text-slate-500">CPU Privilege Mode</span>
+              <span id="pcb-ring" class="text-amber-400">Ring 3 (User Space)</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-500">Open File Descriptors</span>
+              <span id="pcb-fds" class="text-slate-300">0 (stdin), 1 (stdout), 2 (stderr)</span>
+            </div>
+          </div>
+
+          <div class="p-3 bg-slate-950 rounded-xl border border-slate-800 text-[11px] text-slate-400">
+            <span class="font-bold text-slate-200 block mb-1">Context Switch Overhead:</span>
+            Switching `CR3` triggers hardware TLB invalidation for all non-global translation entries.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================= -->
+    <!-- TAB 4: MEMORY MANAGEMENT & PAGING -->
+    <!-- ========================================================================= -->
+    <section id="tab-memory" class="tab-content hidden space-y-6">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-900/60 p-5 rounded-2xl border border-slate-800">
+        <div>
+          <div class="flex items-center space-x-2">
+            <span class="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-purple-500/20 text-purple-400 border border-purple-500/30">MODULE 04</span>
+            <h2 class="text-xl font-bold text-white">Virtual Memory: Multi-Level Paging & TLB Translation</h2>
+          </div>
+          <p class="text-sm text-slate-400 mt-1">Translate logical addresses to physical frames, evaluate TLB Hit/Miss penalties, and simulate Page Replacement.</p>
+        </div>
+        <div class="flex items-center space-x-2">
+          <button onclick="translateAddressFromInput()" class="px-4 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-bold rounded-xl shadow-lg transition flex items-center space-x-1.5">
+            <i data-lucide="search" class="w-4 h-4"></i>
+            <span>Translate Logical Address</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Address Splitter & Calculation -->
+        <div class="lg:col-span-1 bg-slate-900/80 p-5 rounded-2xl border border-slate-800 space-y-4">
+          <h3 class="text-sm font-semibold text-slate-300 flex items-center space-x-2">
+            <i data-lucide="cpu" class="w-4 h-4 text-purple-400"></i>
+            <span>Logical Address Input</span>
+          </h3>
+
+          <div class="space-y-3">
+            <div>
+              <label class="text-xs text-slate-400 block mb-1">Page Size ($4\text{ KB} = 2^{12}\text{ bytes}$)</label>
+              <input type="text" value="4096 bytes (12-bit offset)" disabled class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-400 font-mono">
+            </div>
+
+            <div>
+              <label class="text-xs text-slate-400 block mb-1">Virtual Address (Hex or Decimal)</label>
+              <input type="text" id="mem-virtual-addr" value="0x00003F4A" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-purple-300 font-mono focus:outline-none focus:border-purple-500">
+            </div>
+
+            <div class="p-3 bg-slate-950 rounded-xl border border-slate-800 space-y-1 text-xs font-mono">
+              <div class="flex justify-between">
+                <span class="text-slate-500">Extracted Page # (VPN):</span>
+                <span id="mem-vpn" class="text-purple-400 font-bold">0x00003 (Page 3)</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-500">Extracted Offset ($d$):</span>
+                <span id="mem-offset" class="text-cyan-400 font-bold">0xF4A (3914)</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Page Replacement Simulator Mini Card -->
+          <div class="pt-4 border-t border-slate-800 space-y-3">
+            <h4 class="text-xs font-bold text-slate-300">Page Replacement Algorithms</h4>
+            <div class="flex gap-2">
+              <button onclick="runPageReplacement('FIFO')" class="flex-1 py-1.5 bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 rounded-lg border border-slate-700">FIFO</button>
+              <button onclick="runPageReplacement('LRU')" class="flex-1 py-1.5 bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 rounded-lg border border-slate-700">LRU</button>
+              <button onclick="runPageReplacement('OPT')" class="flex-1 py-1.5 bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 rounded-lg border border-slate-700">Optimal</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Translation Flow Visualizer -->
+        <div class="lg:col-span-2 bg-slate-900/80 p-6 rounded-2xl border border-slate-800 flex flex-col justify-between space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-bold text-white flex items-center space-x-2">
+              <i data-lucide="layers" class="w-5 h-5 text-purple-400"></i>
+              <span>Hardware MMU & TLB Translation Flow</span>
+            </h3>
+            <span id="tlb-badge" class="px-2.5 py-1 rounded text-xs font-mono font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+              TLB HIT (+1 ns)
+            </span>
+          </div>
+
+          <!-- Translation Stage Animation Box -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-950 p-4 rounded-xl border border-slate-800">
+            <!-- Step 1: Virtual Address -->
+            <div class="p-3 bg-slate-900 rounded-lg border border-slate-800 text-center">
+              <span class="text-[10px] text-slate-500 block font-mono">1. VIRTUAL ADDRESS</span>
+              <span class="text-xs font-mono text-purple-400 font-bold" id="mmu-step-va">0x00003F4A</span>
+              <p class="text-[10px] text-slate-400 mt-1">[VPN: 3] | [Offset: 0xF4A]</p>
+            </div>
+
+            <!-- Step 2: Page Table / TLB Lookup -->
+            <div class="p-3 bg-slate-900 rounded-lg border border-slate-800 text-center">
+              <span class="text-[10px] text-slate-500 block font-mono">2. MMU / PAGE TABLE</span>
+              <span class="text-xs font-mono text-indigo-400 font-bold" id="mmu-step-pfn">Frame # 12 (PFN 0x0C)</span>
+              <p class="text-[10px] text-slate-400 mt-1">Valid Bit = 1 (Present in RAM)</p>
+            </div>
+
+            <!-- Step 3: Physical Address -->
+            <div class="p-3 bg-slate-900 rounded-lg border border-slate-800 text-center">
+              <span class="text-[10px] text-slate-500 block font-mono">3. PHYSICAL RAM ADDRESS</span>
+              <span class="text-xs font-mono text-emerald-400 font-bold" id="mmu-step-pa">0x0000CF4A</span>
+              <p class="text-[10px] text-slate-400 mt-1">[Frame 12 << 12] + 0xF4A</p>
+            </div>
+          </div>
+
+          <!-- Page Replacement Trace Output Table -->
+          <div id="page-replacement-result" class="space-y-2">
+            <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Page Replacement Trace: Reference String [7, 0, 1, 2, 0, 3, 0, 4, 2, 3]</h4>
+            <div id="page-rep-table-container" class="overflow-x-auto">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================= -->
+    <!-- TAB 5: COLORFUL FLOWCHARTS & MERMAID GALLERY -->
+    <!-- ========================================================================= -->
+    <section id="tab-flowcharts" class="tab-content hidden space-y-6">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-900/60 p-5 rounded-2xl border border-slate-800">
+        <div>
+          <div class="flex items-center space-x-2">
+            <span class="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-cyan-500/20 text-cyan-400 border border-cyan-500/30">MODULE 05</span>
+            <h2 class="text-xl font-bold text-white">Curated Colorful Flowcharts & Architectural Diagrams</h2>
+          </div>
+          <p class="text-sm text-slate-400 mt-1">High-contrast, color-coded diagrams mapping system call traps, interrupt handlers, and CFS scheduler loops.</p>
+        </div>
+        <div class="flex items-center space-x-2">
+          <select id="flowchart-picker" onchange="renderSelectedFlowchart()" class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200">
+            <option value="syscall">1. Dual-Mode System Call Trap (Ring 3 -> Ring 0)</option>
+            <option value="process_states">2. 7-State Process Model with Swapping</option>
+            <option value="cfs_rbtree">3. Linux CFS Red-Black Tree Scheduling Loop</option>
+            <option value="semaphore_sync">4. Counting Semaphore Wait/Signal Flow</option>
+            <option value="vfs_inode">5. Linux VFS File Descriptor to Inode Resolution</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Mermaid Diagram Rendering Viewport -->
+      <div class="bg-slate-900/80 p-6 rounded-2xl border border-slate-800 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 id="flowchart-title" class="text-base font-bold text-white flex items-center space-x-2">
+            <i data-lucide="git-branch" class="w-5 h-5 text-cyan-400"></i>
+            <span>Dual-Mode System Call Trap Architecture</span>
+          </h3>
+          <span class="text-xs font-mono text-slate-400">Standard Mermaid.js Rendering</span>
+        </div>
+
+        <div id="mermaid-render-box" class="w-full bg-slate-950 p-6 rounded-xl border border-slate-800 overflow-x-auto min-h-[350px] flex items-center justify-center">
+          <div class="mermaid text-center w-full" id="mermaid-target">
+            <!-- Dynamic Mermaid diagram -->
+          </div>
+        </div>
+
+        <div id="flowchart-notes" class="p-4 bg-slate-950 rounded-xl border border-slate-800 text-xs text-slate-300 leading-relaxed">
+          <!-- Description for selected diagram -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================= -->
+    <!-- TAB 6: DIAGNOSTIC KNOWLEDGE QUIZ -->
+    <!-- ========================================================================= -->
+    <section id="tab-quiz" class="tab-content hidden space-y-6">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-900/60 p-5 rounded-2xl border border-slate-800">
+        <div>
+          <div class="flex items-center space-x-2">
+            <span class="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30">MODULE 06</span>
+            <h2 class="text-xl font-bold text-white">Diagnostic OS Knowledge Check & Exam Engine</h2>
+          </div>
+          <p class="text-sm text-slate-400 mt-1">Multi-topic scenario-based questions with real-time feedback and in-depth OS architectural diagnostics.</p>
+        </div>
+        <div class="flex items-center space-x-3">
+          <div class="text-right">
+            <span class="text-[10px] text-slate-500 font-mono block">YOUR SCORE</span>
+            <span id="quiz-score-display" class="text-lg font-bold font-mono text-cyan-400">0 / 0 (0%)</span>
+          </div>
+          <button onclick="resetQuiz()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 rounded-lg border border-slate-700 transition">Reset All</button>
+        </div>
+      </div>
+
+      <!-- Quiz Questions Grid -->
+      <div id="quiz-container" class="space-y-6">
+        <!-- Questions injected dynamically by js/quizzes.js -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="mt-auto border-t border-slate-800/80 bg-slate-900/40 py-6 text-center text-xs text-slate-500">
+    <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+      <div class="flex items-center space-x-2">
+        <span class="font-mono text-cyan-400">OS KernelLab</span>
+        <span>• Interactive Visualizer & Principles Tutor</span>
+      </div>
+      <p>Built for Computer Science Operating Systems Curricula (Silberschatz, Tanenbaum, OSTEP).</p>
+    </div>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="js/cpu-scheduler.js"></script>
+  <script src="js/deadlock-rag.js"></script>
+  <script src="js/process-lifecycle.js"></script>
+  <script src="js/memory-paging.js"></script>
+  <script src="js/quizzes.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
